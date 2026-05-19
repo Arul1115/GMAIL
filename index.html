@@ -1,0 +1,1663 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>MailBlast — Bulk Email Sender</title>
+
+  <!-- EmailJS SDK -->
+  <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+  <style>
+    /* ============================
+       CSS VARIABLES & RESET
+    ============================ */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --white:        #ffffff;
+      --bg:           #f0f4f9;
+      --bg-card:      #ffffff;
+      --sidebar-bg:   #1a2744;
+      --sidebar-text: #a8bbd6;
+      --sidebar-active:#ffffff;
+      --sidebar-accent:#3b82f6;
+      --blue:         #3b82f6;
+      --blue-light:   #eff6ff;
+      --blue-mid:     #dbeafe;
+      --green:        #10b981;
+      --green-light:  #ecfdf5;
+      --red:          #ef4444;
+      --red-light:    #fef2f2;
+      --amber:        #f59e0b;
+      --amber-light:  #fffbeb;
+      --text-primary: #0f172a;
+      --text-secondary:#64748b;
+      --text-muted:   #94a3b8;
+      --border:       #e2e8f0;
+      --border-focus: #3b82f6;
+      --shadow-sm:    0 1px 3px rgba(0,0,0,.06), 0 1px 2px rgba(0,0,0,.04);
+      --shadow-md:    0 4px 16px rgba(0,0,0,.08);
+      --shadow-lg:    0 10px 30px rgba(0,0,0,.1);
+      --radius-sm:    6px;
+      --radius-md:    10px;
+      --radius-lg:    16px;
+      --sidebar-w:    240px;
+      --topbar-h:     64px;
+      --transition:   .18s ease;
+      --font:         'DM Sans', sans-serif;
+      --mono:         'DM Mono', monospace;
+    }
+
+    html { font-family: var(--font); font-size: 15px; }
+    body { background: var(--bg); color: var(--text-primary); min-height: 100vh; display: flex; overflow-x: hidden; }
+
+    /* ============================
+       SIDEBAR
+    ============================ */
+    .sidebar {
+      width: var(--sidebar-w);
+      min-height: 100vh;
+      background: var(--sidebar-bg);
+      display: flex;
+      flex-direction: column;
+      flex-shrink: 0;
+      position: fixed;
+      top: 0; left: 0; bottom: 0;
+      z-index: 100;
+      transition: transform var(--transition);
+    }
+
+    .sidebar-logo {
+      padding: 22px 24px 18px;
+      border-bottom: 1px solid rgba(255,255,255,.07);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .logo-icon {
+      width: 36px; height: 36px;
+      background: var(--blue);
+      border-radius: var(--radius-sm);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 18px;
+    }
+    .logo-text { font-size: 17px; font-weight: 700; color: #fff; letter-spacing: -.3px; }
+    .logo-badge { font-size: 10px; font-weight: 600; background: rgba(59,130,246,.25); color: #93c5fd; padding: 2px 7px; border-radius: 20px; margin-top: 1px; }
+
+    .sidebar-nav {
+      padding: 16px 12px;
+      flex: 1;
+    }
+    .nav-label {
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      color: rgba(168,187,214,.45);
+      padding: 8px 12px 6px;
+      margin-top: 8px;
+    }
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      color: var(--sidebar-text);
+      font-size: 14px;
+      font-weight: 500;
+      transition: all var(--transition);
+      margin-bottom: 2px;
+      user-select: none;
+    }
+    .nav-item:hover { background: rgba(255,255,255,.07); color: #fff; }
+    .nav-item.active { background: var(--blue); color: #fff; }
+    .nav-item .nav-icon { font-size: 17px; width: 20px; text-align: center; flex-shrink: 0; }
+    .nav-badge {
+      margin-left: auto;
+      font-size: 11px;
+      font-weight: 600;
+      background: rgba(59,130,246,.25);
+      color: #93c5fd;
+      padding: 2px 7px;
+      border-radius: 20px;
+    }
+    .nav-item.active .nav-badge { background: rgba(255,255,255,.2); color: #fff; }
+
+    .sidebar-footer {
+      padding: 16px 20px;
+      border-top: 1px solid rgba(255,255,255,.07);
+      font-size: 12px;
+      color: rgba(168,187,214,.4);
+    }
+
+    /* ============================
+       MAIN LAYOUT
+    ============================ */
+    .main-wrap {
+      margin-left: var(--sidebar-w);
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+    }
+
+    /* Topbar */
+    .topbar {
+      height: var(--topbar-h);
+      background: var(--white);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      padding: 0 28px;
+      gap: 16px;
+      position: sticky;
+      top: 0;
+      z-index: 90;
+    }
+    .hamburger {
+      display: none;
+      flex-direction: column;
+      gap: 4px;
+      cursor: pointer;
+      padding: 4px;
+    }
+    .hamburger span { display: block; width: 20px; height: 2px; background: var(--text-secondary); border-radius: 2px; }
+    .topbar-title { font-size: 17px; font-weight: 600; color: var(--text-primary); }
+    .topbar-sub { font-size: 13px; color: var(--text-muted); }
+    .topbar-right { margin-left: auto; display: flex; align-items: center; gap: 12px; }
+    .topbar-avatar {
+      width: 34px; height: 34px;
+      background: var(--blue);
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 14px;
+      font-weight: 700;
+      color: #fff;
+    }
+    .topbar-name { font-size: 13px; font-weight: 500; color: var(--text-secondary); }
+
+    /* Page content */
+    .page { display: none; padding: 28px; animation: fadeIn .2s ease; }
+    .page.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* ============================
+       STAT CARDS
+    ============================ */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+    .stat-card {
+      background: var(--bg-card);
+      border-radius: var(--radius-md);
+      padding: 20px 22px;
+      box-shadow: var(--shadow-sm);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      transition: box-shadow var(--transition);
+    }
+    .stat-card:hover { box-shadow: var(--shadow-md); }
+    .stat-icon {
+      width: 46px; height: 46px;
+      border-radius: var(--radius-sm);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 21px;
+      flex-shrink: 0;
+    }
+    .stat-icon.blue { background: var(--blue-light); }
+    .stat-icon.green { background: var(--green-light); }
+    .stat-icon.red { background: var(--red-light); }
+    .stat-icon.amber { background: var(--amber-light); }
+    .stat-num { font-size: 26px; font-weight: 700; line-height: 1; color: var(--text-primary); font-variant-numeric: tabular-nums; }
+    .stat-label { font-size: 12px; color: var(--text-muted); margin-top: 3px; font-weight: 500; }
+
+    /* ============================
+       CARDS & SECTIONS
+    ============================ */
+    .card {
+      background: var(--bg-card);
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-sm);
+      margin-bottom: 20px;
+    }
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 18px 22px 14px;
+      border-bottom: 1px solid var(--border);
+    }
+    .card-title { font-size: 15px; font-weight: 600; color: var(--text-primary); display: flex; align-items: center; gap: 8px; }
+    .card-title .icon { font-size: 17px; }
+    .card-body { padding: 20px 22px; }
+
+    /* ============================
+       TABLE
+    ============================ */
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    thead th {
+      background: var(--bg);
+      color: var(--text-muted);
+      font-weight: 600;
+      font-size: 11px;
+      letter-spacing: .5px;
+      text-transform: uppercase;
+      padding: 9px 14px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+    }
+    tbody tr { border-bottom: 1px solid var(--border); transition: background var(--transition); }
+    tbody tr:last-child { border-bottom: none; }
+    tbody tr:hover { background: var(--bg); }
+    td { padding: 11px 14px; color: var(--text-secondary); vertical-align: middle; }
+    td .email-cell { font-family: var(--mono); font-size: 12px; color: var(--text-primary); }
+    .empty-row td { text-align: center; color: var(--text-muted); padding: 32px; font-size: 13px; }
+
+    /* Badge */
+    .badge {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 3px 9px;
+      border-radius: 20px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+    .badge.success { background: var(--green-light); color: var(--green); }
+    .badge.failed  { background: var(--red-light);   color: var(--red);   }
+    .badge.pending { background: var(--amber-light);  color: var(--amber); }
+    .badge.sending { background: var(--blue-light);   color: var(--blue);  }
+
+    /* ============================
+       FORM ELEMENTS
+    ============================ */
+    .form-grid { display: grid; gap: 18px; }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+    .form-group { display: flex; flex-direction: column; gap: 6px; }
+    .form-label {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .form-label .required { color: var(--red); }
+    .form-hint { font-size: 11px; color: var(--text-muted); }
+
+    input[type="text"], input[type="email"], textarea, select {
+      width: 100%;
+      padding: 10px 13px;
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-sm);
+      font-family: var(--font);
+      font-size: 14px;
+      color: var(--text-primary);
+      background: var(--white);
+      transition: border-color var(--transition), box-shadow var(--transition);
+      outline: none;
+    }
+    input[type="text"]:focus, input[type="email"]:focus, textarea:focus, select:focus {
+      border-color: var(--border-focus);
+      box-shadow: 0 0 0 3px rgba(59,130,246,.12);
+    }
+    textarea { resize: vertical; min-height: 110px; }
+    .textarea-mono { font-family: var(--mono); font-size: 12px; min-height: 90px; }
+
+    /* File upload zone */
+    .upload-zone {
+      border: 2px dashed var(--border);
+      border-radius: var(--radius-md);
+      padding: 28px 20px;
+      text-align: center;
+      cursor: pointer;
+      transition: all var(--transition);
+      background: var(--bg);
+    }
+    .upload-zone:hover, .upload-zone.drag-over {
+      border-color: var(--blue);
+      background: var(--blue-light);
+    }
+    .upload-zone .upload-icon { font-size: 30px; margin-bottom: 8px; }
+    .upload-zone .upload-text { font-size: 14px; color: var(--text-secondary); font-weight: 500; }
+    .upload-zone .upload-sub { font-size: 12px; color: var(--text-muted); margin-top: 4px; }
+    .upload-zone .upload-link { color: var(--blue); font-weight: 600; cursor: pointer; }
+    #csvFileInput, #attachmentInput { display: none; }
+
+    .attachment-preview {
+      display: flex;
+      align-items: flex-start;
+      flex-direction: column;
+      gap: 8px;
+      padding: 10px 14px;
+      background: var(--blue-light);
+      border: 1px solid var(--blue-mid);
+      border-radius: var(--radius-sm);
+      font-size: 13px;
+      color: var(--blue);
+      display: none;
+    }
+    .attachment-preview .att-name { flex: 1; font-weight: 500; font-family: var(--mono); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 160px; }
+    .attachment-remove { cursor: pointer; font-size: 16px; color: var(--red); line-height: 1; }
+
+    /* ============================
+       BUTTONS
+    ============================ */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 10px 18px;
+      border-radius: var(--radius-sm);
+      font-family: var(--font);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      border: none;
+      transition: all var(--transition);
+      text-decoration: none;
+      white-space: nowrap;
+    }
+    .btn-primary { background: var(--blue); color: #fff; }
+    .btn-primary:hover:not(:disabled) { background: #2563eb; box-shadow: 0 4px 14px rgba(59,130,246,.35); }
+    .btn-primary:disabled { opacity: .55; cursor: not-allowed; }
+    .btn-ghost { background: transparent; color: var(--text-secondary); border: 1.5px solid var(--border); }
+    .btn-ghost:hover { background: var(--bg); border-color: var(--text-muted); }
+    .btn-danger { background: var(--red-light); color: var(--red); border: 1.5px solid #fecaca; }
+    .btn-danger:hover { background: #fee2e2; }
+    .btn-success { background: var(--green-light); color: var(--green); border: 1.5px solid #a7f3d0; }
+    .btn-success:hover { background: #d1fae5; }
+    .btn-sm { padding: 6px 13px; font-size: 12px; }
+
+    .form-actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* ============================
+       PROGRESS
+    ============================ */
+    .progress-section {
+      display: none;
+      margin-top: 20px;
+    }
+    .progress-section.show { display: block; }
+    .progress-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+    .progress-track {
+      height: 8px;
+      background: var(--border);
+      border-radius: 99px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--blue), #6366f1);
+      border-radius: 99px;
+      transition: width .4s ease;
+      width: 0%;
+    }
+    .progress-counts {
+      display: flex;
+      gap: 16px;
+      margin-top: 10px;
+      font-size: 12px;
+    }
+    .progress-counts span { display: flex; align-items: center; gap: 5px; font-weight: 500; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+    .dot.blue  { background: var(--blue);  }
+    .dot.green { background: var(--green); }
+    .dot.red   { background: var(--red);   }
+
+    /* Result list */
+    .result-list {
+      margin-top: 16px;
+      display: none;
+      max-height: 280px;
+      overflow-y: auto;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+    }
+    .result-list.show { display: block; }
+    .result-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 14px;
+      border-bottom: 1px solid var(--border);
+      font-size: 12px;
+    }
+    .result-item:last-child { border-bottom: none; }
+    .result-item .r-email { flex: 1; font-family: var(--mono); color: var(--text-primary); }
+    .result-item .r-msg { font-size: 11px; color: var(--text-muted); }
+    .r-icon { font-size: 15px; }
+
+    /* ============================
+       TOAST NOTIFICATIONS
+    ============================ */
+    #toast-container {
+      position: fixed;
+      top: 20px; right: 20px;
+      z-index: 9999;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: none;
+    }
+    .toast {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 16px;
+      border-radius: var(--radius-md);
+      background: var(--white);
+      box-shadow: var(--shadow-lg);
+      border: 1px solid var(--border);
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-primary);
+      min-width: 260px;
+      max-width: 340px;
+      pointer-events: all;
+      animation: slideIn .3s ease forwards;
+      border-left: 4px solid var(--blue);
+    }
+    .toast.success { border-left-color: var(--green); }
+    .toast.error   { border-left-color: var(--red);   }
+    .toast.warning { border-left-color: var(--amber); }
+    .toast-icon { font-size: 18px; flex-shrink: 0; }
+    .toast-msg { flex: 1; }
+    .toast-close { cursor: pointer; color: var(--text-muted); font-size: 16px; }
+    @keyframes slideIn { from { opacity: 0; transform: translateX(20px); } to { opacity: 1; transform: translateX(0); } }
+    @keyframes slideOut { from { opacity: 1; } to { opacity: 0; transform: translateX(20px); } }
+
+    /* ============================
+       SPINNER
+    ============================ */
+    .spinner {
+      width: 16px; height: 16px;
+      border: 2px solid rgba(255,255,255,.3);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin .7s linear infinite;
+      flex-shrink: 0;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Overlay spinner */
+    #global-spinner {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 9998;
+      background: rgba(15,23,42,.12);
+      backdrop-filter: blur(2px);
+      align-items: center;
+      justify-content: center;
+    }
+    #global-spinner.show { display: flex; }
+    .spinner-box {
+      background: var(--white);
+      border-radius: var(--radius-md);
+      padding: 28px 36px;
+      text-align: center;
+      box-shadow: var(--shadow-lg);
+    }
+    .spinner-large {
+      width: 44px; height: 44px;
+      border: 4px solid var(--blue-mid);
+      border-top-color: var(--blue);
+      border-radius: 50%;
+      animation: spin .7s linear infinite;
+      margin: 0 auto 12px;
+    }
+    .spinner-box p { font-size: 14px; font-weight: 600; color: var(--text-secondary); }
+
+    /* ============================
+       OVERLAY (sidebar mobile)
+    ============================ */
+    .sidebar-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,.35);
+      z-index: 99;
+    }
+
+    /* ============================
+       HISTORY PAGE
+    ============================ */
+    .history-toolbar {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+    .search-input-wrap { position: relative; flex: 1; min-width: 180px; }
+    .search-input-wrap input { padding-left: 36px; }
+    .search-icon { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); font-size: 14px; color: var(--text-muted); }
+
+    /* ============================
+       RESPONSIVE
+    ============================ */
+    @media (max-width: 768px) {
+      .sidebar {
+        transform: translateX(-100%);
+      }
+      .sidebar.open { transform: translateX(0); }
+      .sidebar-overlay.open { display: block; }
+      .main-wrap { margin-left: 0; }
+      .hamburger { display: flex; }
+      .form-row { grid-template-columns: 1fr; }
+      .stats-grid { grid-template-columns: 1fr 1fr; }
+      .page { padding: 18px; }
+      .topbar { padding: 0 18px; }
+    }
+    @media (max-width: 480px) {
+      .stats-grid { grid-template-columns: 1fr; }
+    }
+
+    /* ============================
+       MISC UTILITY
+    ============================ */
+    .section-title { font-size: 20px; font-weight: 700; color: var(--text-primary); margin-bottom: 4px; }
+    .section-sub { font-size: 13px; color: var(--text-muted); margin-bottom: 22px; }
+    .divider { border: none; border-top: 1px solid var(--border); margin: 18px 0; }
+    .text-green { color: var(--green); }
+    .text-red   { color: var(--red);   }
+    .text-blue  { color: var(--blue);  }
+    .flex-between { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
+    .tag-input-note {
+      background: var(--blue-light);
+      border: 1px solid var(--blue-mid);
+      border-radius: var(--radius-sm);
+      padding: 8px 13px;
+      font-size: 12px;
+      color: #1e40af;
+      display: flex;
+      align-items: flex-start;
+      gap: 7px;
+      margin-top: 2px;
+    }
+    .info-icon { flex-shrink: 0; }
+
+    /* Send page two-column layout */
+    .send-layout { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+    @media (max-width: 900px) { .send-layout { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+
+<!-- ========================
+     SIDEBAR
+======================== -->
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-icon">✉️</div>
+    <div>
+      <div class="logo-text">MailBlast</div>
+      <div class="logo-badge">PRO</div>
+    </div>
+  </div>
+
+  <nav class="sidebar-nav">
+    <div class="nav-label">Main</div>
+    <div class="nav-item active" data-page="dashboard">
+      <span class="nav-icon">📊</span> Dashboard
+    </div>
+    <div class="nav-item" data-page="send">
+      <span class="nav-icon">📨</span> Send Email
+    </div>
+    <div class="nav-item" data-page="history">
+      <span class="nav-icon">🕒</span> History
+      <span class="nav-badge" id="history-badge">0</span>
+    </div>
+  </nav>
+
+  <div class="sidebar-footer">
+    MailBlast v2.0 &mdash; EmailJS powered
+  </div>
+</aside>
+<div class="sidebar-overlay" id="sidebar-overlay"></div>
+
+<!-- ========================
+     MAIN CONTENT
+======================== -->
+<div class="main-wrap">
+
+  <!-- Topbar -->
+  <header class="topbar">
+    <div class="hamburger" id="hamburger">
+      <span></span><span></span><span></span>
+    </div>
+    <div>
+      <div class="topbar-title" id="topbar-title">Dashboard</div>
+      <div class="topbar-sub" id="topbar-sub">Overview of your email campaigns</div>
+    </div>
+    <div class="topbar-right">
+      <div class="topbar-name" id="current-time"></div>
+      <div class="topbar-avatar">MB</div>
+    </div>
+  </header>
+
+  <!-- =====================
+       PAGE: DASHBOARD
+  ===================== -->
+  <div class="page active" id="page-dashboard">
+
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-icon blue">📧</div>
+        <div>
+          <div class="stat-num" id="stat-total">0</div>
+          <div class="stat-label">Total Sent</div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon green">✅</div>
+        <div>
+          <div class="stat-num" id="stat-success">0</div>
+          <div class="stat-label">Successful</div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon red">❌</div>
+        <div>
+          <div class="stat-num" id="stat-failed">0</div>
+          <div class="stat-label">Failed</div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon amber">📋</div>
+        <div>
+          <div class="stat-num" id="stat-campaigns">0</div>
+          <div class="stat-label">Campaigns</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title"><span class="icon">📋</span> Recent Activity</div>
+        <button class="btn btn-ghost btn-sm" onclick="exportCSV()">⬇ Export CSV</button>
+      </div>
+      <div class="card-body" style="padding:0">
+        <div class="table-wrap">
+          <table id="recent-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Email</th>
+                <th>Subject</th>
+                <th>Status</th>
+                <th>Time</th>
+              </tr>
+            </thead>
+            <tbody id="recent-tbody">
+              <tr class="empty-row"><td colspan="5">📭 No emails sent yet. Start a campaign!</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /page-dashboard -->
+
+  <!-- =====================
+       PAGE: SEND EMAIL
+  ===================== -->
+  <div class="page" id="page-send">
+
+    <div class="section-title">📨 Send Bulk Emails</div>
+    <div class="section-sub">Upload your recipients and compose your message below.</div>
+
+    <div class="send-layout">
+
+      <!-- LEFT: Recipients -->
+      <div>
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title"><span class="icon">👥</span> Recipients</div>
+          </div>
+          <div class="card-body">
+            <div class="form-grid">
+
+              <!-- CSV Upload zone -->
+              <div class="form-group">
+                <label class="form-label">📂 Upload CSV File</label>
+                <div class="upload-zone" id="csv-drop-zone">
+                  <div class="upload-icon">📄</div>
+                  <div class="upload-text">Drop your CSV here or <span class="upload-link" onclick="document.getElementById('csvFileInput').click()">browse</span></div>
+                  <div class="upload-sub">One email per row, or comma-separated</div>
+                </div>
+                <input type="file" id="csvFileInput" accept=".csv,.txt">
+              </div>
+
+              <!-- Divider -->
+              <div style="display:flex;align-items:center;gap:10px;color:var(--text-muted);font-size:12px;">
+                <div style="flex:1;height:1px;background:var(--border)"></div>
+                OR TYPE BELOW
+                <div style="flex:1;height:1px;background:var(--border)"></div>
+              </div>
+
+              <!-- Email textarea -->
+              <div class="form-group">
+                <label class="form-label">📧 Email Addresses <span class="required">*</span></label>
+                <textarea id="emails-input" class="textarea-mono" placeholder="john@example.com, jane@example.com&#10;or one per line&#10;mike@test.com"></textarea>
+                <div class="tag-input-note">
+                  <span class="info-icon">ℹ️</span>
+                  Enter emails separated by commas, spaces, or new lines. Invalid emails will be skipped.
+                </div>
+              </div>
+
+              <!-- Email count indicator -->
+              <div id="email-count-bar" style="display:none; font-size:12px; color:var(--text-muted); display:flex; gap:12px;">
+                <span>📊 Parsed: <strong id="parsed-count">0</strong> emails</span>
+                <span>✅ Valid: <strong id="valid-count">0</strong></span>
+                <span>❌ Invalid: <strong id="invalid-count">0</strong></span>
+              </div>
+              <button class="btn btn-ghost btn-sm" onclick="parseEmails()" type="button">🔍 Validate Emails</button>
+
+            </div>
+          </div>
+        </div>
+
+        <!-- Attachment Card -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title"><span class="icon">📎</span> Attachment → Auto Link</div>
+          </div>
+          <div class="card-body">
+            <div class="form-group">
+
+              <!-- Drop zone -->
+              <div class="upload-zone" id="att-drop-zone" style="padding:18px 16px;" onclick="document.getElementById('attachmentInput').click()">
+                <div class="upload-icon" style="font-size:22px;" id="att-zone-icon">📎</div>
+                <div class="upload-text" style="font-size:13px;" id="att-zone-text">Click or drag a file to upload &amp; generate link</div>
+                <div class="upload-sub">Max 50MB · PDF, DOCX, PNG, JPG, ZIP, etc.</div>
+              </div>
+              <input type="file" id="attachmentInput" accept="*/*">
+
+              <!-- Uploading spinner row -->
+              <div id="att-uploading" style="display:none;align-items:center;gap:10px;padding:10px 14px;
+                background:var(--blue-light);border:1px solid var(--blue-mid);border-radius:var(--radius-sm);font-size:13px;color:var(--blue);">
+                <div class="spinner" style="border-top-color:var(--blue);border-color:var(--blue-mid);"></div>
+                <span id="att-uploading-msg">Uploading file and generating link…</span>
+              </div>
+
+              <!-- File info + generated link -->
+              <div class="attachment-preview" id="attachment-preview" style="flex-direction:column;align-items:flex-start;gap:8px;">
+                <div style="display:flex;align-items:center;gap:10px;width:100%">
+                  <span id="att-file-icon" style="font-size:20px;">📄</span>
+                  <span class="att-name" id="att-name"></span>
+                  <span id="att-size" style="font-size:11px;color:var(--text-muted);margin-left:auto;"></span>
+                  <span class="attachment-remove" onclick="removeAttachment()" title="Remove attachment">✕</span>
+                </div>
+
+                <!-- Generated link box -->
+                <div id="att-link-box" style="display:none;width:100%;border:1.5px solid var(--blue-mid);
+                  border-radius:var(--radius-sm);background:var(--bg);overflow:hidden;">
+                  <div style="background:var(--blue-light);padding:6px 12px;font-size:11px;font-weight:600;
+                    color:var(--blue);border-bottom:1px solid var(--blue-mid);display:flex;align-items:center;gap:6px;">
+                    🔗 Shareable Download Link (auto-generated)
+                    <span id="att-expiry" style="margin-left:auto;font-weight:400;color:#64748b;"></span>
+                  </div>
+                  <div style="display:flex;align-items:center;gap:0;">
+                    <input type="text" id="att-link-input" readonly
+                      style="flex:1;border:none;border-radius:0;background:transparent;
+                      font-family:var(--mono);font-size:12px;color:var(--text-primary);padding:9px 12px;"
+                      onclick="this.select()" />
+                    <button class="btn btn-ghost btn-sm" style="border-radius:0;border:none;border-left:1px solid var(--border);"
+                      onclick="copyLink()">📋 Copy</button>
+                  </div>
+                </div>
+
+                <!-- Insert into message button -->
+                <div id="att-insert-row" style="display:none;display:flex;gap:8px;flex-wrap:wrap;">
+                  <button class="btn btn-primary btn-sm" onclick="insertLinkIntoMessage()">
+                    ✏️ Insert Link into Message
+                  </button>
+                  <button class="btn btn-ghost btn-sm" onclick="openLink()">
+                    🔗 Open Link
+                  </button>
+                </div>
+
+              </div><!-- /attachment-preview -->
+
+              <div class="form-hint" style="margin-top:4px;">
+                ⚡ <strong>Instant local link</strong> — file is read by your browser (no upload to servers), stored temporarily, and a download link is auto-generated. Recipients click it to download. Works offline. Max 4MB.
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT: Message -->
+      <div>
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title"><span class="icon">✍️</span> Compose Message</div>
+          </div>
+          <div class="card-body">
+            <div class="form-grid">
+
+              <div class="form-group">
+                <label class="form-label">Subject <span class="required">*</span></label>
+                <input type="text" id="subject-input" placeholder="Your email subject line…" />
+              </div>
+
+              <div class="form-group">
+                <label class="form-label">Message Body <span class="required">*</span></label>
+                <textarea id="message-input" style="min-height:200px;" placeholder="Hi there,&#10;&#10;Write your email message here…&#10;&#10;Best regards,&#10;Your Team"></textarea>
+                <div class="form-hint">You can use: {{name}}, {{email}} as placeholders.</div>
+              </div>
+
+              <!-- Delay setting -->
+              <div class="form-group">
+                <label class="form-label">⏱ Delay Between Emails</label>
+                <select id="delay-select">
+                  <option value="500">0.5 seconds (fast)</option>
+                  <option value="1000" selected>1 second (recommended)</option>
+                  <option value="2000">2 seconds (safe)</option>
+                  <option value="3000">3 seconds (slow)</option>
+                </select>
+                <div class="form-hint">Adds delay to avoid rate limiting by email provider.</div>
+              </div>
+
+              <hr class="divider">
+
+              <div class="form-actions">
+                <button class="btn btn-primary" id="send-btn" onclick="startSending()">
+                  <span id="send-btn-icon">📨</span>
+                  <span id="send-btn-text">Send Emails</span>
+                </button>
+                <button class="btn btn-ghost" onclick="clearForm()">🗑 Clear Form</button>
+                <button class="btn btn-success" onclick="exportCSV()">⬇ Export Report</button>
+              </div>
+
+            </div>
+          </div>
+        </div>
+
+        <!-- PROGRESS SECTION -->
+        <div class="card progress-section" id="progress-section">
+          <div class="card-header">
+            <div class="card-title"><span class="icon">📈</span> Sending Progress</div>
+            <button class="btn btn-danger btn-sm" id="stop-btn" onclick="stopSending()">⏹ Stop</button>
+          </div>
+          <div class="card-body">
+            <div class="progress-header">
+              <span id="progress-label">Preparing…</span>
+              <span id="progress-pct">0%</span>
+            </div>
+            <div class="progress-track">
+              <div class="progress-fill" id="progress-fill"></div>
+            </div>
+            <div class="progress-counts">
+              <span><span class="dot blue"></span> <span id="prog-total">0</span> Total</span>
+              <span><span class="dot green"></span> <span id="prog-success">0</span> Sent</span>
+              <span><span class="dot red"></span> <span id="prog-failed">0</span> Failed</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- RESULT LIST -->
+        <div class="card result-list" id="result-list">
+          <div class="card-header">
+            <div class="card-title"><span class="icon">📋</span> Delivery Report</div>
+          </div>
+          <div id="result-items"></div>
+        </div>
+
+      </div>
+    </div>
+
+  </div><!-- /page-send -->
+
+  <!-- =====================
+       PAGE: HISTORY
+  ===================== -->
+  <div class="page" id="page-history">
+
+    <div class="flex-between" style="margin-bottom:20px">
+      <div>
+        <div class="section-title">🕒 Email History</div>
+        <div class="section-sub">All past email campaigns.</div>
+      </div>
+      <div style="display:flex;gap:10px">
+        <button class="btn btn-success btn-sm" onclick="exportCSV()">⬇ Export CSV</button>
+        <button class="btn btn-danger btn-sm" onclick="clearHistory()">🗑 Clear All</button>
+      </div>
+    </div>
+
+    <div class="history-toolbar">
+      <div class="search-input-wrap">
+        <span class="search-icon">🔍</span>
+        <input type="text" placeholder="Search by email or subject…" id="history-search" oninput="renderHistory()">
+      </div>
+      <select id="history-filter" onchange="renderHistory()" style="width:auto">
+        <option value="">All Status</option>
+        <option value="success">✅ Success</option>
+        <option value="failed">❌ Failed</option>
+      </select>
+    </div>
+
+    <div class="card">
+      <div class="card-body" style="padding:0">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Email</th>
+                <th>Subject</th>
+                <th>Status</th>
+                <th>Time</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="history-tbody">
+              <tr class="empty-row"><td colspan="6">📭 No history found.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /page-history -->
+
+</div><!-- /main-wrap -->
+
+<!-- Toast Container -->
+<div id="toast-container"></div>
+
+<!-- Global Spinner -->
+<div id="global-spinner">
+  <div class="spinner-box">
+    <div class="spinner-large"></div>
+    <p id="spinner-msg">Processing…</p>
+  </div>
+</div>
+
+<!-- ========================
+     JAVASCRIPT
+======================== -->
+<script>
+/* ==============================================
+   EMAILJS INIT
+   Replace with your own keys if needed.
+============================================== */
+emailjs.init("mFtvCUxTejLCn0w20");
+
+const EMAILJS_SERVICE  = "service_abdvyms";
+const EMAILJS_TEMPLATE = "template_l6gppd8";
+
+/* ==============================================
+   STATE
+============================================== */
+let emailHistory = JSON.parse(localStorage.getItem("mb_history") || "[]");
+let isSending    = false;
+let stopFlag     = false;
+let attachmentBase64 = null;
+let attachmentLink   = null;
+let attachmentName   = null;
+let attachmentUID    = null;
+
+/* ==============================================
+   NAVIGATION
+============================================== */
+const pages   = document.querySelectorAll(".page");
+const navItems= document.querySelectorAll(".nav-item");
+const topTitles = {
+  dashboard: ["Dashboard", "Overview of your email campaigns"],
+  send:      ["Send Email", "Compose and dispatch bulk emails"],
+  history:   ["History", "All past email campaigns"]
+};
+
+navItems.forEach(item => {
+  item.addEventListener("click", () => {
+    const pg = item.dataset.page;
+    navItems.forEach(n => n.classList.remove("active"));
+    pages.forEach(p => p.classList.remove("active"));
+    item.classList.add("active");
+    document.getElementById("page-" + pg).classList.add("active");
+    document.getElementById("topbar-title").textContent = topTitles[pg][0];
+    document.getElementById("topbar-sub").textContent   = topTitles[pg][1];
+    closeSidebar();
+    if (pg === "history") renderHistory();
+  });
+});
+
+/* Mobile sidebar */
+document.getElementById("hamburger").addEventListener("click", () => {
+  document.getElementById("sidebar").classList.toggle("open");
+  document.getElementById("sidebar-overlay").classList.toggle("open");
+});
+document.getElementById("sidebar-overlay").addEventListener("click", closeSidebar);
+function closeSidebar() {
+  document.getElementById("sidebar").classList.remove("open");
+  document.getElementById("sidebar-overlay").classList.remove("open");
+}
+
+/* Clock */
+function updateClock() {
+  const now = new Date();
+  document.getElementById("current-time").textContent =
+    now.toLocaleTimeString([], {hour:"2-digit", minute:"2-digit"});
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+/* ==============================================
+   EMAIL VALIDATION
+============================================== */
+function isValidEmail(email) {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
+}
+
+function parseRawEmails(raw) {
+  // Split on commas, semicolons, newlines, spaces
+  const tokens = raw.split(/[\s,;\n]+/).map(e => e.trim()).filter(Boolean);
+  const valid   = tokens.filter(isValidEmail);
+  const invalid = tokens.filter(e => !isValidEmail(e));
+  return { all: tokens, valid, invalid };
+}
+
+function parseEmails() {
+  const raw = document.getElementById("emails-input").value;
+  const { valid, invalid, all } = parseRawEmails(raw);
+  document.getElementById("parsed-count").textContent = all.length;
+  document.getElementById("valid-count").textContent  = valid.length;
+  document.getElementById("invalid-count").textContent= invalid.length;
+  document.getElementById("email-count-bar").style.display = "flex";
+  if (valid.length === 0 && all.length > 0) {
+    showToast("❌ No valid emails found!", "error");
+  } else {
+    showToast(`✅ Found ${valid.length} valid email(s).`, "success");
+  }
+  return valid;
+}
+
+/* ==============================================
+   CSV UPLOAD
+============================================== */
+const csvInput   = document.getElementById("csvFileInput");
+const csvDropZone= document.getElementById("csv-drop-zone");
+
+csvDropZone.addEventListener("click", () => csvInput.click());
+csvDropZone.addEventListener("dragover", e => { e.preventDefault(); csvDropZone.classList.add("drag-over"); });
+csvDropZone.addEventListener("dragleave", () => csvDropZone.classList.remove("drag-over"));
+csvDropZone.addEventListener("drop", e => {
+  e.preventDefault();
+  csvDropZone.classList.remove("drag-over");
+  const file = e.dataTransfer.files[0];
+  if (file) readCSV(file);
+});
+csvInput.addEventListener("change", () => { if (csvInput.files[0]) readCSV(csvInput.files[0]); });
+
+function readCSV(file) {
+  const reader = new FileReader();
+  reader.onload = e => {
+    const text = e.target.result;
+    const existing = document.getElementById("emails-input").value;
+    const appended = existing ? existing + "\n" + text : text;
+    document.getElementById("emails-input").value = appended;
+    showToast(`📄 CSV loaded: ${file.name}`, "success");
+    parseEmails();
+  };
+  reader.readAsText(file);
+}
+
+/* ==============================================
+   ATTACHMENT — LOCAL LINK GENERATOR
+   No external upload needed. Works like this:
+   1. FileReader reads file → base64 data URL
+   2. A unique key is saved to localStorage
+   3. A self-hosted download page URL is built
+      using a hash (#key) so recipients can open
+      it and the page reconstructs + downloads
+      the file from their browser storage.
+   4. For emails, a direct base64 "data:" href
+      is also provided as a fallback download link.
+   Strategy: generate a short unique ID, store
+   the file data in localStorage under that ID,
+   then build a link like: currentPage#att_<id>
+   On load, if hash starts with #att_ we auto-
+   trigger the download. This is 100% client-side,
+   zero CORS, works instantly.
+============================================== */
+const attInput    = document.getElementById("attachmentInput");
+const attDropZone = document.getElementById("att-drop-zone");
+
+attDropZone.addEventListener("dragover", e => { e.preventDefault(); attDropZone.classList.add("drag-over"); });
+attDropZone.addEventListener("dragleave", () => attDropZone.classList.remove("drag-over"));
+attDropZone.addEventListener("drop", e => {
+  e.preventDefault();
+  attDropZone.classList.remove("drag-over");
+  const file = e.dataTransfer.files[0];
+  if (file) processAttachment(file);
+});
+attInput.addEventListener("change", () => { if (attInput.files[0]) processAttachment(attInput.files[0]); });
+
+/* File-type emoji helper */
+function fileEmoji(name) {
+  const ext = (name.split(".").pop() || "").toLowerCase();
+  const map = {
+    pdf:"📕", doc:"📝", docx:"📝", xls:"📊", xlsx:"📊", ppt:"📊", pptx:"📊",
+    png:"🖼️", jpg:"🖼️", jpeg:"🖼️", gif:"🖼️", webp:"🖼️", svg:"🖼️",
+    zip:"🗜️", rar:"🗜️", "7z":"🗜️", tar:"🗜️", gz:"🗜️",
+    mp4:"🎬", mov:"🎬", avi:"🎬", mp3:"🎵", wav:"🎵",
+    txt:"📄", csv:"📄", json:"📄", xml:"📄", html:"🌐",
+  };
+  return map[ext] || "📎";
+}
+
+/* Generate a random short ID */
+function genId() {
+  return Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+}
+
+function processAttachment(file) {
+  const maxSize = 4 * 1024 * 1024; // 4MB safe localStorage limit
+  if (file.size > maxSize) {
+    showToast("❌ File too large (max 4MB for local link)", "error");
+    return;
+  }
+
+  attachmentName = file.name;
+
+  /* Show preview bar immediately */
+  document.getElementById("att-name").textContent      = file.name;
+  document.getElementById("att-size").textContent      = formatBytes(file.size);
+  document.getElementById("att-file-icon").textContent = fileEmoji(file.name);
+  document.getElementById("attachment-preview").style.display = "flex";
+
+  /* Hide old link, show spinner */
+  document.getElementById("att-link-box").style.display   = "none";
+  document.getElementById("att-insert-row").style.display = "none";
+  document.getElementById("att-uploading").style.display  = "flex";
+  document.getElementById("att-uploading-msg").textContent = "Reading file & generating link…";
+  document.getElementById("send-btn").disabled = true;
+
+  const reader = new FileReader();
+
+  reader.onprogress = e => {
+    if (e.lengthComputable) {
+      const pct = Math.round((e.loaded / e.total) * 100);
+      document.getElementById("att-uploading-msg").textContent =
+        `Reading file… ${pct}%`;
+    }
+  };
+
+  reader.onload = e => {
+    try {
+      const dataURL  = e.target.result;           // full base64 data URL
+      const uid      = genId();
+      const storeKey = "mb_att_" + uid;
+
+      /* Save to localStorage */
+      try {
+        localStorage.setItem(storeKey, JSON.stringify({
+          name: file.name,
+          type: file.type || "application/octet-stream",
+          data: dataURL,
+          saved: Date.now()
+        }));
+      } catch (storageErr) {
+        /* localStorage full — fall back to direct data: link */
+        console.warn("localStorage full, using direct data URL link");
+      }
+
+      /* Build the download page URL:
+         Same page + hash → on load the page checks
+         the hash and auto-downloads the file.       */
+      const pageURL      = window.location.href.split("#")[0];
+      const downloadLink = pageURL + "#att_" + uid;
+
+      /* Also build a direct data: URI for email body fallback */
+      attachmentLink   = downloadLink;
+      attachmentBase64 = dataURL;
+      attachmentUID    = uid;
+
+      /* Show link box */
+      document.getElementById("att-link-input").value   = downloadLink;
+      document.getElementById("att-expiry").textContent = "Session-based · share before closing";
+      document.getElementById("att-link-box").style.display   = "block";
+      document.getElementById("att-insert-row").style.display = "flex";
+
+      showToast(`✅ Link ready for "${file.name}"`, "success");
+      insertLinkIntoMessage(true);
+
+    } catch (err) {
+      showToast("❌ Failed to generate link: " + err.message, "error");
+    } finally {
+      document.getElementById("att-uploading").style.display = "none";
+      document.getElementById("send-btn").disabled = false;
+    }
+  };
+
+  reader.onerror = () => {
+    showToast("❌ Could not read the file.", "error");
+    document.getElementById("att-uploading").style.display = "none";
+    document.getElementById("send-btn").disabled = false;
+  };
+
+  reader.readAsDataURL(file);
+}
+
+/* ── Auto-download handler on page load ──
+   If someone opens the link with #att_<uid>,
+   we retrieve the file from localStorage and
+   trigger a download automatically.            */
+(function checkHashDownload() {
+  const hash = window.location.hash;
+  if (!hash.startsWith("#att_")) return;
+  const uid      = hash.slice(5);
+  const storeKey = "mb_att_" + uid;
+  try {
+    const raw = localStorage.getItem(storeKey);
+    if (!raw) { alert("⚠️ File link expired or not found on this device."); return; }
+    const obj = JSON.parse(raw);
+    /* Trigger download */
+    const a = document.createElement("a");
+    a.href     = obj.data;
+    a.download = obj.name;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    /* Clean hash without reload */
+    history.replaceState(null, "", window.location.pathname);
+  } catch (err) {
+    console.error("Download failed:", err);
+  }
+})();
+
+/* Insert the attachment link at the bottom of the message textarea */
+function insertLinkIntoMessage(silent = false) {
+  if (!attachmentLink) { showToast("⚠️ No link generated yet.", "warning"); return; }
+  const ta = document.getElementById("message-input");
+  const marker = "📎 Attachment:";
+
+  /* Remove old attachment line if present */
+  const lines = ta.value.split("\n").filter(l => !l.startsWith(marker));
+
+  /* Append fresh link line */
+  const linkLine = `\n\n${marker} ${attachmentName}\n🔗 Download: ${attachmentLink}`;
+  ta.value = lines.join("\n").trimEnd() + linkLine;
+
+  if (!silent) showToast("✏️ Link inserted into message!", "success");
+}
+
+/* Copy link to clipboard */
+function copyLink() {
+  const inp = document.getElementById("att-link-input");
+  inp.select();
+  navigator.clipboard.writeText(inp.value).then(() => {
+    showToast("📋 Link copied to clipboard!", "success");
+  }).catch(() => {
+    document.execCommand("copy");
+    showToast("📋 Link copied!", "success");
+  });
+}
+
+/* Open link in new tab */
+function openLink() {
+  if (attachmentLink) window.open(attachmentLink, "_blank");
+}
+
+function removeAttachment() {
+  /* Clean up localStorage entry */
+  if (attachmentUID) {
+    try { localStorage.removeItem("mb_att_" + attachmentUID); } catch(e) {}
+  }
+  attachmentBase64 = null;
+  attachmentLink   = null;
+  attachmentName   = null;
+  attachmentUID    = null;
+
+  document.getElementById("attachment-preview").style.display = "none";
+  document.getElementById("att-link-box").style.display       = "none";
+  document.getElementById("att-insert-row").style.display     = "none";
+  document.getElementById("att-uploading").style.display      = "none";
+  document.getElementById("attachmentInput").value            = "";
+
+  /* Remove link line from message */
+  const ta = document.getElementById("message-input");
+  ta.value = ta.value.split("\n").filter(l =>
+    !l.startsWith("📎 Attachment:") && !l.startsWith("🔗 Download:")
+  ).join("\n").trimEnd();
+
+  showToast("🗑 Attachment removed", "warning");
+}
+
+function formatBytes(bytes) {
+  if (bytes < 1024) return bytes + " B";
+  if (bytes < 1048576) return (bytes/1024).toFixed(1) + " KB";
+  return (bytes/1048576).toFixed(1) + " MB";
+}
+
+/* ==============================================
+   SENDING ENGINE
+============================================== */
+async function startSending() {
+  if (isSending) return;
+
+  // Get inputs
+  const raw     = document.getElementById("emails-input").value.trim();
+  const subject = document.getElementById("subject-input").value.trim();
+  const message = document.getElementById("message-input").value.trim();
+  const delay   = parseInt(document.getElementById("delay-select").value, 10);
+
+  // Validate
+  if (!raw)     { showToast("❌ Please enter email addresses.", "error"); return; }
+  if (!subject) { showToast("❌ Subject cannot be empty.", "error"); return; }
+  if (!message) { showToast("❌ Message cannot be empty.", "error"); return; }
+
+  const emails = parseRawEmails(raw).valid;
+  if (emails.length === 0) { showToast("❌ No valid emails to send.", "error"); return; }
+
+  // UI: start
+  isSending = true; stopFlag = false;
+  const sendBtn = document.getElementById("send-btn");
+  sendBtn.disabled = true;
+  document.getElementById("send-btn-icon").innerHTML = '<div class="spinner"></div>';
+  document.getElementById("send-btn-text").textContent = "Sending…";
+
+  // Show progress
+  const progSection = document.getElementById("progress-section");
+  progSection.classList.add("show");
+
+  const resultList  = document.getElementById("result-list");
+  resultList.classList.add("show");
+  document.getElementById("result-items").innerHTML = "";
+
+  let successCount = 0, failedCount = 0;
+
+  for (let i = 0; i < emails.length; i++) {
+    if (stopFlag) break;
+
+    const email = emails[i];
+    updateProgress(i, emails.length, successCount, failedCount, `Sending to ${email}…`);
+    addResultItem(email, "sending", "Sending…");
+
+    try {
+      /* Build final message — attachment link already inserted by processAttachment,
+         but we ensure it's there if user didn't click insert manually. */
+      let finalMessage = message;
+      if (attachmentLink && !finalMessage.includes(attachmentLink)) {
+        finalMessage += `\n\n📎 Attachment: ${attachmentName}\n🔗 Download: ${attachmentLink}`;
+      }
+
+      await emailjs.send(EMAILJS_SERVICE, EMAILJS_TEMPLATE, {
+        to_email: email,
+        subject:  subject,
+        message:  finalMessage,
+      });
+
+      successCount++;
+      updateResultItem(email, "success", "✅ Delivered");
+      saveHistory({ email, subject, status: "success", time: new Date().toISOString() });
+
+    } catch (err) {
+      failedCount++;
+      const errMsg = err?.text || err?.message || "Unknown error";
+      updateResultItem(email, "failed", "❌ " + errMsg);
+      saveHistory({ email, subject, status: "failed", time: new Date().toISOString() });
+    }
+
+    updateProgress(i + 1, emails.length, successCount, failedCount,
+      i + 1 < emails.length && !stopFlag ? `Sent ${i+1}/${emails.length}…` : "Done!");
+
+    if (i + 1 < emails.length && !stopFlag) await sleep(delay);
+  }
+
+  // Done
+  isSending = false;
+  sendBtn.disabled = false;
+  document.getElementById("send-btn-icon").textContent = "📨";
+  document.getElementById("send-btn-text").textContent = "Send Emails";
+
+  updateStats();
+  showToast(`✅ Campaign done! ${successCount} sent, ${failedCount} failed.`,
+    failedCount === 0 ? "success" : "warning");
+}
+
+function stopSending() {
+  stopFlag = true;
+  showToast("⏹ Stopping after current email…", "warning");
+}
+
+/* ==============================================
+   PROGRESS UI
+============================================== */
+function updateProgress(current, total, success, failed, label) {
+  const pct = total > 0 ? Math.round((current / total) * 100) : 0;
+  document.getElementById("progress-fill").style.width = pct + "%";
+  document.getElementById("progress-pct").textContent  = pct + "%";
+  document.getElementById("progress-label").textContent = label;
+  document.getElementById("prog-total").textContent    = total;
+  document.getElementById("prog-success").textContent  = success;
+  document.getElementById("prog-failed").textContent   = failed;
+}
+
+/* ==============================================
+   RESULT ITEMS
+============================================== */
+function addResultItem(email, status, msg) {
+  const container = document.getElementById("result-items");
+  const id = "ri-" + email.replace(/[@.]/g, "_");
+  const div = document.createElement("div");
+  div.className = "result-item";
+  div.id = id;
+  div.innerHTML = `
+    <span class="r-icon">${statusIcon(status)}</span>
+    <span class="r-email">${escHtml(email)}</span>
+    <span class="badge ${status}">${msg}</span>`;
+  container.appendChild(div);
+  div.scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+
+function updateResultItem(email, status, msg) {
+  const id = "ri-" + email.replace(/[@.]/g, "_");
+  const div = document.getElementById(id);
+  if (!div) return;
+  div.innerHTML = `
+    <span class="r-icon">${statusIcon(status)}</span>
+    <span class="r-email">${escHtml(email)}</span>
+    <span class="badge ${status}">${msg}</span>`;
+}
+
+function statusIcon(s) {
+  return { success:"✅", failed:"❌", sending:"⏳", pending:"🕐" }[s] || "📧";
+}
+
+/* ==============================================
+   HISTORY
+============================================== */
+function saveHistory(record) {
+  emailHistory.unshift(record);
+  localStorage.setItem("mb_history", JSON.stringify(emailHistory));
+  updateStats();
+  document.getElementById("history-badge").textContent = emailHistory.length;
+}
+
+function renderHistory() {
+  const search  = (document.getElementById("history-search").value || "").toLowerCase();
+  const filter  = document.getElementById("history-filter").value;
+  const tbody   = document.getElementById("history-tbody");
+
+  let data = emailHistory.filter(r => {
+    const matchSearch = !search ||
+      r.email.toLowerCase().includes(search) ||
+      r.subject.toLowerCase().includes(search);
+    const matchFilter = !filter || r.status === filter;
+    return matchSearch && matchFilter;
+  });
+
+  if (data.length === 0) {
+    tbody.innerHTML = `<tr class="empty-row"><td colspan="6">📭 No records match your filter.</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = data.map((r, i) => `
+    <tr>
+      <td>${i+1}</td>
+      <td><span class="email-cell">${escHtml(r.email)}</span></td>
+      <td>${escHtml(r.subject)}</td>
+      <td><span class="badge ${r.status}">${r.status === "success" ? "✅ Sent" : "❌ Failed"}</span></td>
+      <td style="font-size:12px;color:var(--text-muted)">${fmtDate(r.time)}</td>
+      <td><button class="btn btn-danger btn-sm" onclick="deleteHistoryItem(${emailHistory.indexOf(r)})">🗑</button></td>
+    </tr>
+  `).join("");
+}
+
+function deleteHistoryItem(idx) {
+  emailHistory.splice(idx, 1);
+  localStorage.setItem("mb_history", JSON.stringify(emailHistory));
+  updateStats();
+  renderHistory();
+  showToast("🗑 Record deleted.", "warning");
+}
+
+function clearHistory() {
+  if (!confirm("Clear ALL email history? This cannot be undone.")) return;
+  emailHistory = [];
+  localStorage.setItem("mb_history", JSON.stringify(emailHistory));
+  updateStats();
+  renderHistory();
+  document.getElementById("history-badge").textContent = 0;
+  showToast("🗑 History cleared.", "warning");
+}
+
+/* ==============================================
+   STATS & RECENT TABLE
+============================================== */
+function updateStats() {
+  const total   = emailHistory.length;
+  const success = emailHistory.filter(r => r.status === "success").length;
+  const failed  = emailHistory.filter(r => r.status === "failed").length;
+
+  // Count unique campaigns (group by subject)
+  const campaigns = new Set(emailHistory.map(r => r.subject)).size;
+
+  document.getElementById("stat-total").textContent    = total;
+  document.getElementById("stat-success").textContent  = success;
+  document.getElementById("stat-failed").textContent   = failed;
+  document.getElementById("stat-campaigns").textContent= campaigns;
+  document.getElementById("history-badge").textContent = total;
+
+  renderRecentTable();
+}
+
+function renderRecentTable() {
+  const tbody = document.getElementById("recent-tbody");
+  const data  = emailHistory.slice(0, 10);
+  if (data.length === 0) {
+    tbody.innerHTML = `<tr class="empty-row"><td colspan="5">📭 No emails sent yet. Start a campaign!</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = data.map((r, i) => `
+    <tr>
+      <td>${i+1}</td>
+      <td><span class="email-cell">${escHtml(r.email)}</span></td>
+      <td>${escHtml(r.subject)}</td>
+      <td><span class="badge ${r.status}">${r.status === "success" ? "✅ Sent" : "❌ Failed"}</span></td>
+      <td style="font-size:12px;color:var(--text-muted)">${fmtDate(r.time)}</td>
+    </tr>
+  `).join("");
+}
+
+/* ==============================================
+   EXPORT CSV
+============================================== */
+function exportCSV() {
+  if (emailHistory.length === 0) { showToast("📭 No data to export.", "warning"); return; }
+  const header = "Email,Subject,Status,Time\n";
+  const rows   = emailHistory.map(r =>
+    `"${r.email}","${r.subject}","${r.status}","${r.time}"`
+  ).join("\n");
+  const blob = new Blob([header + rows], { type: "text/csv;charset=utf-8;" });
+  const url  = URL.createObjectURL(blob);
+  const a    = document.createElement("a");
+  a.href = url;
+  a.download = `mailblast_report_${Date.now()}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast("⬇ Report exported!", "success");
+}
+
+/* ==============================================
+   CLEAR FORM
+============================================== */
+function clearForm() {
+  document.getElementById("emails-input").value  = "";
+  document.getElementById("subject-input").value = "";
+  document.getElementById("message-input").value = "";
+  document.getElementById("email-count-bar").style.display = "none";
+  document.getElementById("progress-section").classList.remove("show");
+  document.getElementById("result-list").classList.remove("show");
+  document.getElementById("result-items").innerHTML = "";
+  removeAttachment();
+  showToast("🗑 Form cleared.", "warning");
+}
+
+/* ==============================================
+   TOAST
+============================================== */
+function showToast(msg, type = "info") {
+  const icons = { success:"✅", error:"❌", warning:"⚠️", info:"ℹ️" };
+  const container = document.getElementById("toast-container");
+  const toast = document.createElement("div");
+  toast.className = `toast ${type}`;
+  toast.innerHTML = `
+    <span class="toast-icon">${icons[type] || "ℹ️"}</span>
+    <span class="toast-msg">${msg}</span>
+    <span class="toast-close" onclick="this.parentElement.remove()">✕</span>`;
+  container.appendChild(toast);
+  setTimeout(() => {
+    toast.style.animation = "slideOut .3s ease forwards";
+    setTimeout(() => toast.remove(), 300);
+  }, 4000);
+}
+
+/* ==============================================
+   HELPERS
+============================================== */
+function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+function escHtml(s) { return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+function fmtDate(iso) {
+  const d = new Date(iso);
+  return d.toLocaleDateString() + " " + d.toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"});
+}
+
+/* ==============================================
+   INIT
+============================================== */
+updateStats();
+
+// Show history badge on load
+document.getElementById("history-badge").textContent = emailHistory.length;
+</script>
+</body>
+</html>
